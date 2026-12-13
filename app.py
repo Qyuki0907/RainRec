@@ -389,7 +389,12 @@ class App:
 
 
 def run():
-    ctypes.windll.user32.SetProcessDPIAware()
+    if not ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4)):
+        ctypes.windll.user32.SetProcessDPIAware()
+    if len(sys.argv) == 3 and sys.argv[1] == "--worker":
+        from worker import run_worker
+        run_worker(Path(sys.argv[2]))
+        return
     root = tk.Tk()
     app = App(root)
     root.mainloop()

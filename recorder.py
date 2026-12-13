@@ -17,6 +17,7 @@ class Source:
     key: int
     name: str
     bounds: tuple
+    process_id: int | None = None
 
 
 def file_name(folder, prefix):
@@ -129,7 +130,13 @@ class Session:
         source = self.source
         if source.kind == "window":
             import win32gui
-            if not win32gui.IsWindow(source.key) or win32gui.GetWindowText(source.key).strip() != source.name:
+            import win32process
+            if not win32gui.IsWindow(source.key):
+                raise RuntimeError("所选窗口已关闭或变更，请重新选择。")
+            if source.process_id is not None:
+                if win32process.GetWindowThreadProcessId(source.key)[1] != source.process_id:
+                    raise RuntimeError("所选窗口已关闭或变更，请重新选择。")
+            elif win32gui.GetWindowText(source.key).strip() != source.name:
                 raise RuntimeError("所选窗口已关闭或变更，请重新选择。")
         capture = WindowsCapture(
             window_hwnd=source.key if source.kind == "window" else None,
@@ -245,9 +252,13 @@ class Session:
                     control.stop()
                 except RuntimeError:
                     pass
-            pending.unlink(missing_ok=True)
-            if cache.exists():
-                for file in cache.glob("*.mp4"):
-                    file.unlink(missing_ok=True)
-                cache.rmdir()
-            self.notify("closed", None)
+            try:
+                pending.unlink(missing_ok=True)
+                if cache.exists():
+                    for file in cache.glob("*.mp4"):
+                        file.unlink(missing_ok=True)
+                    cache.rmdir()
+            except OSError as error:
+                self.notify("error", str(error))
+            finally:
+                self.notify("closed", None)
