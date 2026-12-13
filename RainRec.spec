@@ -16,5 +16,11 @@ av_data, av_bins, imports = collect_all("av")
 av_data, av_bins = collect_delvewheel_libs_directory("av", datas=av_data, binaries=av_bins)
 a = Analysis([str(root / "app.py")], binaries=av_bins, datas=datas + av_data,
              hiddenimports=imports + ["windows_capture.windows_capture"])
+# Keep the location used by PyAV's Windows DLL loader and drop duplicates.
+av_libraries = {Path(name).name.lower() for name, _, _ in a.binaries
+                if Path(name).parent.name.lower() == "av.libs"}
+a.binaries = [entry for entry in a.binaries
+              if not (Path(entry[0]).parent == Path(".") and entry[0].lower() in av_libraries)
+              and not Path(entry[0]).name.lower().startswith("opencv_videoio_ffmpeg")]
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="RainRec", console=False, upx=False)
