@@ -1,0 +1,7 @@
+__pycache__/
+.venv/
+build/
+dist/
+Recordings/
+*.exe
+*.mp4
